@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { useApp } from "../lib/store";
 import { startBackupSync } from "../lib/backup-sync";
+import { startFocusTimer } from "../lib/focus-timer";
 
 function NotFoundComponent() {
   return (
@@ -115,10 +116,11 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
-    // Load saved data first, then start backups so loading itself never counts as a change.
-    let stop: (() => void) | undefined; let cancelled = false;
-    void Promise.resolve(useApp.persist.rehydrate()).then(() => { if (!cancelled) stop = startBackupSync(); });
-    return () => { cancelled = true; stop?.(); };
+    // Load saved data first, then start backups (so loading itself never counts as a change)
+    // and the focus timer (so a block that ended while the tab was closed is handled).
+    const stops: (() => void)[] = []; let cancelled = false;
+    void Promise.resolve(useApp.persist.rehydrate()).then(() => { if (!cancelled) stops.push(startBackupSync(), startFocusTimer()); });
+    return () => { cancelled = true; stops.forEach(stop => stop()); };
   }, []);
 
   return (

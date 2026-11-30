@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useApp } from "@/lib/store";
 import { dismissBackupOffer, restoreBackup, useBackupStatus } from "@/lib/backup-sync";
+import { dismissDone, useFocusDone } from "@/lib/focus-done";
 
 export function Shell({ children }: { children: ReactNode }) {
   const running = useApp(s => s.running);
@@ -19,11 +20,23 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-6 py-8"><BackupOffer />{children}</main>
+      <main className="mx-auto max-w-7xl px-6 py-8"><FocusDoneBanner /><BackupOffer />{children}</main>
     </div>
   );
 }
 export const fmtMin = (ms: number) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+
+/** Tells that a focus block has ended, until dismissed. */
+function FocusDoneBanner() {
+  const label = useFocusDone(s => s.label);
+  if (!label) return null;
+  return (
+    <div role="alert" className="card-soft p-4 mb-6 flex flex-wrap items-center gap-3 border-primary bg-primary/10">
+      <p className="text-sm flex-1 min-w-64"><span className="font-semibold">⏰ Fokusblocket är klart:</span> {label}</p>
+      <button onClick={dismissDone} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium">OK</button>
+    </div>
+  );
+}
 
 /** Offers to restore the newest server backup when the browser has no data of its own. */
 function BackupOffer() {

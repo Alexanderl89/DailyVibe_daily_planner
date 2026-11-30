@@ -13,7 +13,9 @@ The interface is in Swedish.
 - **Fokus:** a timer for focused work blocks. Fokus has its own task list, separate from the
   board: add tasks (optionally linked to a project), pick one, and start the timer. Tasks can be
   renamed (their earlier blocks follow the new name), checked off or removed. The side panel shows
-  today's blocks, or this week's time per task.
+  today's blocks, or this week's time per task. When a block ends, on any page of the app, you get
+  three short beeps, a banner in the app, a blinking tab title (if the window isn't in focus) and a
+  desktop notification (if the browser allows notifications).
 - **Statistik:** time spent per week, task and project.
 - **Anteckningar:** notes, optionally linked to a project.
 - **Data:** export all data to a JSON file, import it again, restore an automatic backup, or reset.
@@ -42,19 +44,7 @@ docker run -d --name dailyvibe --restart unless-stopped \
 ```
 
 Then open <http://localhost:9005>. The container starts again by itself after a reboot.
-The port is bound to `127.0.0.1`, so only this computer can reach the app.
-
-To update after changing the code, rebuild the image and replace the container. The backups are
-kept, since they live in the `dailyvibe-backups` volume:
-
-```bash
-docker build -t dailyvibe .
-docker rm -f dailyvibe
-docker run -d --name dailyvibe --restart unless-stopped \
-  -p 127.0.0.1:9005:9005 \
-  -v dailyvibe-backups:/app/backups \
-  dailyvibe
-```
+The port is bound to `127.0.0.1`.
 
 ## Run locally
 
@@ -87,7 +77,7 @@ To copy the backup files out of the container:
 docker cp dailyvibe:/app/backups ./backups
 ```
 
-You can still use **Export** and **Import** on the Data page to move data to another browser.
+You may also **Export** and **Import** on the Data page to move data to another browser.
 
 ## Tech stack
 

@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Shell, fmtMin } from "@/components/Shell";
 import { useApp, type FocusTask } from "@/lib/store";
 import { weekTotals } from "@/lib/focus";
+import { notificationsBlocked, requestNotifyPermission, unlockAudio } from "@/lib/focus-alert";
+import { dismissDone } from "@/lib/focus-done";
 
 export const Route = createFileRoute("/fokus")({
   head: () => ({ meta: [
@@ -22,14 +24,16 @@ function Focus() {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
   const left = running ? running.start + running.minutes * 60000 - now : 0;
-  useEffect(() => { if (running && left <= 0) { stopTimer(); try { new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=").play(); } catch {} if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("Blocket är klart!"); } }, [left, running, stopTimer]);
+  // Checked in the browser only (the server has no Notification), and again after each start/stop.
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => { setBlocked(notificationsBlocked()); }, [running]);
   const mm = Math.max(0, Math.floor(left / 60000)), ss = Math.max(0, Math.floor(left / 1000) % 60);
   const pct = running ? 1 - left / (running.minutes * 60000) : 0;
   const task = focusTasks.find(f => f.id === selected && !f.done);
 
   const start = () => {
     if (!task) return;
-    if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission();
+    unlockAudio(); requestNotifyPermission(); dismissDone(); // sound and permission need this click; the block end is handled in lib/focus-timer.ts
     startTimer({ taskId: task.id, label: task.title, projectId: task.projectId, start: Date.now(), minutes });
   };
 
@@ -56,6 +60,7 @@ function Focus() {
                 <input type="number" min={1} value={minutes} onChange={e => setMinutes(Math.max(1, +e.target.value))} className="chip w-20 bg-transparent" /></div>
               <button onClick={start} disabled={!task} className="h-12 w-full rounded-full bg-primary text-primary-foreground font-medium disabled:opacity-50">
                 {task ? `Starta ${minutes} min` : "Välj en uppgift för att starta"}</button>
+              {blocked && <p className="text-xs text-muted-foreground text-center">Notiser är blockerade i webbläsaren. När blocket är klart får du ändå en ljudsignal, en banner här i appen och en blinkande flikrubrik.</p>}
             </div>
           )}
         </div>
